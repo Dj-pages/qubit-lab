@@ -1,0 +1,14 @@
+build/
+dist/
+dist-offline/
+node_modules/
+web/node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+bench/results/*.tmp
+playwright-report/
+test-results/
+emscripten-cache/
+.DS_Store
