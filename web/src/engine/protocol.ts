@@ -64,6 +64,7 @@ export interface RaceConfig {
   nQubits: number;
   depth: number;
   reps: number;
+  repeatCount: number;
   seed: number;
   runs: number;
 }

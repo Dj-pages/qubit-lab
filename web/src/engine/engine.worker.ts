@@ -10,7 +10,6 @@ import {
 } from "../lib/circuit";
 import type {
   EnginePreference,
-  EngineTiming,
   InitMessage,
   MeasureRequest,
   MeasureResult,
@@ -355,14 +354,27 @@ function measureWithModule(
   }
 }
 
+const MIN_TIMED_RUN_MS = 50;
+const CALIBRATION_TARGET_MS = 60;
+const MAX_REPEAT_COUNT = 1_000_000;
+const MAX_RACE_ATTEMPTS = 12;
+
 function runBenchOnce(
   mod: QsimModule,
   config: RaceRequest,
+  repeatCount: number,
 ): number {
+  if (
+    !Number.isInteger(repeatCount) ||
+    repeatCount < 1 ||
+    repeatCount > MAX_REPEAT_COUNT
+  ) {
+    throw new Error(`invalid circuit repeat count: ${repeatCount}`);
+  }
   const checksum = mod._qsim_bench_run(
     config.nQubits,
     config.depth,
-    config.reps,
+    config.reps * repeatCount,
     config.seed,
   );
   if (!Number.isFinite(checksum) || checksum < 0) {
@@ -371,15 +383,81 @@ function runBenchOnce(
   return checksum;
 }
 
-function timeBench(mod: QsimModule, config: RaceRequest): EngineTiming {
-  const runs: number[] = [];
-  let checksum = 0;
-  for (let i = 0; i < config.runs; i++) {
-    const start = performance.now();
-    checksum = runBenchOnce(mod, config);
-    runs.push(performance.now() - start);
+function scaleRepeatCount(repeatCount: number, shortestMs: number): number {
+  const scaled = Math.ceil(
+    (repeatCount * CALIBRATION_TARGET_MS) / Math.max(shortestMs, 0.001),
+  );
+  const next = Math.max(repeatCount + 1, scaled);
+  if (next > MAX_REPEAT_COUNT) {
+    throw new Error(
+      `could not calibrate a timed run of at least ${MIN_TIMED_RUN_MS} ms`,
+    );
   }
-  return { runs, median: median(runs), checksum };
+  return next;
+}
+
+function calibrateRepeatCount(
+  baseline: QsimModule,
+  optimized: QsimModule,
+  config: RaceRequest,
+): number {
+  let repeatCount = 1;
+  for (let attempt = 0; attempt < MAX_RACE_ATTEMPTS; attempt++) {
+    const baseStart = performance.now();
+    runBenchOnce(baseline, config, repeatCount);
+    const baseMs = performance.now() - baseStart;
+    const optStart = performance.now();
+    runBenchOnce(optimized, config, repeatCount);
+    const optMs = performance.now() - optStart;
+    const shortestMs = Math.min(baseMs, optMs);
+    if (shortestMs >= CALIBRATION_TARGET_MS) {
+      return repeatCount;
+    }
+    repeatCount = scaleRepeatCount(repeatCount, shortestMs);
+  }
+  throw new Error(
+    `could not calibrate a timed run of at least ${MIN_TIMED_RUN_MS} ms`,
+  );
+}
+
+interface TimedRace {
+  baselineRuns: number[];
+  optimizedRuns: number[];
+  baselineChecksum: number;
+  optimizedChecksum: number;
+}
+
+function collectTimedRuns(
+  baseline: QsimModule,
+  optimized: QsimModule,
+  config: RaceRequest,
+  repeatCount: number,
+): TimedRace {
+  const baselineRuns: number[] = [];
+  const optimizedRuns: number[] = [];
+  let baselineChecksum = 0;
+  let optimizedChecksum = 0;
+
+  for (let i = 0; i < config.runs; i++) {
+    const baseFirst = i % 2 === 0;
+    if (baseFirst) {
+      const start = performance.now();
+      baselineChecksum = runBenchOnce(baseline, config, repeatCount);
+      baselineRuns.push(performance.now() - start);
+      const start2 = performance.now();
+      optimizedChecksum = runBenchOnce(optimized, config, repeatCount);
+      optimizedRuns.push(performance.now() - start2);
+    } else {
+      const start2 = performance.now();
+      optimizedChecksum = runBenchOnce(optimized, config, repeatCount);
+      optimizedRuns.push(performance.now() - start2);
+      const start = performance.now();
+      baselineChecksum = runBenchOnce(baseline, config, repeatCount);
+      baselineRuns.push(performance.now() - start);
+    }
+  }
+
+  return { baselineRuns, optimizedRuns, baselineChecksum, optimizedChecksum };
 }
 
 async function runRace(request: RaceRequest): Promise<RaceResult> {
@@ -401,55 +479,54 @@ async function runRace(request: RaceRequest): Promise<RaceResult> {
     throw new Error("invalid race parameters");
   }
 
-  const baseline = {
-    mod: await loadModuleFile("qsim-baseline.js"),
-    variant: "baseline",
-  };
+  const baseline = await loadModuleFile("qsim-baseline.js");
   const optimized = await loadOptimizedStrict();
 
-  runBenchOnce(baseline.mod, request);
-  runBenchOnce(optimized.mod, request);
+  runBenchOnce(baseline, request, 1);
+  runBenchOnce(optimized.mod, request, 1);
 
-  const baselineRuns: number[] = [];
-  const optimizedRuns: number[] = [];
-  let baselineChecksum = 0;
-  let optimizedChecksum = 0;
-
-  for (let i = 0; i < request.runs; i++) {
-    const baseFirst = i % 2 === 0;
-    if (baseFirst) {
-      const start = performance.now();
-      baselineChecksum = runBenchOnce(baseline.mod, request);
-      baselineRuns.push(performance.now() - start);
-      const start2 = performance.now();
-      optimizedChecksum = runBenchOnce(optimized.mod, request);
-      optimizedRuns.push(performance.now() - start2);
-    } else {
-      const start2 = performance.now();
-      optimizedChecksum = runBenchOnce(optimized.mod, request);
-      optimizedRuns.push(performance.now() - start2);
-      const start = performance.now();
-      baselineChecksum = runBenchOnce(baseline.mod, request);
-      baselineRuns.push(performance.now() - start);
+  let repeatCount = calibrateRepeatCount(baseline, optimized.mod, request);
+  let timed: TimedRace | null = null;
+  for (let attempt = 0; attempt < MAX_RACE_ATTEMPTS; attempt++) {
+    const candidate = collectTimedRuns(
+      baseline,
+      optimized.mod,
+      request,
+      repeatCount,
+    );
+    const shortestMs = Math.min(
+      ...candidate.baselineRuns,
+      ...candidate.optimizedRuns,
+    );
+    if (shortestMs >= MIN_TIMED_RUN_MS) {
+      timed = candidate;
+      break;
     }
+    repeatCount = scaleRepeatCount(repeatCount, shortestMs);
+  }
+  if (timed === null) {
+    throw new Error(
+      `could not complete timed runs of at least ${MIN_TIMED_RUN_MS} ms`,
+    );
   }
 
   return {
     optimizedEngine: optimized.variant,
     baseline: {
-      runs: baselineRuns,
-      median: median(baselineRuns),
-      checksum: baselineChecksum,
+      runs: timed.baselineRuns,
+      median: median(timed.baselineRuns),
+      checksum: timed.baselineChecksum,
     },
     optimized: {
-      runs: optimizedRuns,
-      median: median(optimizedRuns),
-      checksum: optimizedChecksum,
+      runs: timed.optimizedRuns,
+      median: median(timed.optimizedRuns),
+      checksum: timed.optimizedChecksum,
     },
     config: {
       nQubits: request.nQubits,
       depth: request.depth,
       reps: request.reps,
+      repeatCount,
       seed: request.seed,
       runs: request.runs,
     },

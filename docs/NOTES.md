@@ -100,7 +100,7 @@ Benchmark variants are compiled separately:
 - `bench-simd`: optimized source with `-DQSIM_DISABLE_FUSION -DQSIM_SIMD -msimd128`;
 - `bench-fusion`: optimized source with `-DQSIM_SIMD -msimd128`.
 
-This separates the contributions of blocking, SIMD and fusion. The browser race uses the production SIMD build against baseline and verifies checksum agreement.
+This separates the contributions of blocking, SIMD and fusion. The browser race uses the production SIMD build against baseline and verifies checksum agreement. To keep browser timing out of the sub-millisecond noise, the race calibrates a repeat count so the faster of the two engines takes at least 50 ms per timed run, then applies that same count to both engines and increases it if any measured run falls below 50 ms. The repeat count is shown with the results.
 
 ## Test strategy
 
@@ -109,7 +109,7 @@ This separates the contributions of blocking, SIMD and fusion. The browser race 
 - **Preset comparison** feeds the exact JSON presets through Qiskit and both C runners.
 - **WASM parity** exercises a 108-operation circuit including every gate, controlled gates, phase flips and a pending fused gate, then compares amplitudes, probabilities, sampling and benchmark checksums across all built modules.
 - **Vitest** tests pure TypeScript without a browser: gate matrices, circuit overlap/equivalence, Grover structure, strict share encoding and probability formatting.
-- **Playwright** runs the real app against the dev server with system Chromium locally (or Playwright-installed Chromium in CI). It checks interactions, worker results, URL round-trips, errors, race checksums, tab routing and mobile overflow.
+- **Playwright** runs the real app against the dev server with system Chromium locally (or Playwright-installed Chromium in CI). It checks interactions, worker results, URL round-trips, errors, race checksums, shared repeat count, minimum calibrated run duration, tab routing and mobile overflow.
 
 ## Accessibility and responsive behavior
 

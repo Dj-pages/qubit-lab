@@ -196,6 +196,25 @@ test.describe("speed race", () => {
     await expect(page.locator("#race-baseline-time")).not.toHaveText("—");
     await expect(page.locator("#race-optimized-time")).not.toHaveText("—");
     await expect(page.locator("#race-engine")).toContainText("Optimized build:");
+    const repeatCount = Number(
+      await page.locator("#race-repeat").getAttribute("data-repeat-count"),
+    );
+    expect(Number.isInteger(repeatCount)).toBe(true);
+    expect(repeatCount).toBeGreaterThanOrEqual(1);
+    await expect(page.locator("#race-repeat")).toHaveText(
+      `×${repeatCount.toLocaleString("en-US")}`,
+    );
+    await expect(page.locator("#race-engine")).toContainText(
+      `repeat count ×${repeatCount.toLocaleString("en-US")}`,
+    );
+    const baselineMinMs = Number(
+      await page.locator("#race-baseline-time").getAttribute("data-min-ms"),
+    );
+    const optimizedMinMs = Number(
+      await page.locator("#race-optimized-time").getAttribute("data-min-ms"),
+    );
+    expect(baselineMinMs).toBeGreaterThanOrEqual(50);
+    expect(optimizedMinMs).toBeGreaterThanOrEqual(50);
     await expect(page.locator("#race-checksum")).toHaveAttribute("data-match", "true");
     await expect(page.locator("#race-checksum")).toContainText("Checksums agree");
     const speedup = Number(await page.locator("#race-speedup").getAttribute("data-speedup"));

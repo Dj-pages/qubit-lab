@@ -92,7 +92,8 @@ const RACE_MARKUP = `
       <div class="race-detail-grid">
         <div class="stat"><span>Baseline runs</span><strong id="race-baseline-stats">—</strong><small>min / median / max</small></div>
         <div class="stat"><span>Optimized runs</span><strong id="race-optimized-stats">—</strong><small>min / median / max</small></div>
-        <div class="stat"><span>Work per run</span><strong id="race-work">—</strong><small>one seeded circuit, observations excluded</small></div>
+        <div class="stat"><span>Repeat count</span><strong id="race-repeat">—</strong><small>same count for both engines; each timed run ≥ 50 ms</small></div>
+        <div class="stat"><span>Work per run</span><strong id="race-work">—</strong><small>amps × layers × circuits × repeats, observations excluded</small></div>
       </div>
     </section>
   </div>
@@ -148,6 +149,7 @@ export class RaceScreen {
   private readonly checksumEl: HTMLElement;
   private readonly baselineStats: HTMLElement;
   private readonly optimizedStats: HTMLElement;
+  private readonly repeatEl: HTMLElement;
   private readonly workEl: HTMLElement;
 
   private busy = false;
@@ -181,6 +183,7 @@ export class RaceScreen {
     this.checksumEl = this.query<HTMLElement>("#race-checksum");
     this.baselineStats = this.query<HTMLElement>("#race-baseline-stats");
     this.optimizedStats = this.query<HTMLElement>("#race-optimized-stats");
+    this.repeatEl = this.query<HTMLElement>("#race-repeat");
     this.workEl = this.query<HTMLElement>("#race-work");
 
     this.qubitsSelect.value = String(DEFAULT_CONFIG.nQubits);
@@ -222,7 +225,7 @@ export class RaceScreen {
   private updateHint(): void {
     const { nQubits, depth, reps, runs } = this.config();
     const states = 1 << nQubits;
-    this.hintEl.textContent = `${formatInteger(states)} amplitudes · ${formatInteger(depth * reps)} layers per run · ${runs} timed runs each. Larger settings take longer; the tab stays responsive.`;
+    this.hintEl.textContent = `${formatInteger(states)} amplitudes · ${formatInteger(depth * reps)} base layers per run · ${runs} timed runs each, repeated to last at least 50 ms. The repeat count is calibrated for both engines and shown with the results.`;
   }
 
   private setBusy(busy: boolean): void {
@@ -298,7 +301,7 @@ export class RaceScreen {
   private renderResult(result: RaceResult): void {
     const { baseline, optimized, config, optimizedEngine } = result;
     this.resultEl.hidden = false;
-    this.engineEl.textContent = `Optimized build: ${optimizedEngine} · seed ${config.seed}`;
+    this.engineEl.textContent = `Optimized build: ${optimizedEngine} · seed ${config.seed} · repeat count ×${formatInteger(config.repeatCount)}`;
     const speedup =
       optimized.median > 0 ? baseline.median / optimized.median : Number.NaN;
     this.speedupEl.textContent = Number.isFinite(speedup)
@@ -316,9 +319,13 @@ export class RaceScreen {
     this.optimizedLabel.textContent = this.optimizedDescription(optimizedEngine);
     this.baselineTime.textContent = formatMs(baseline.median);
     this.optimizedTime.textContent = formatMs(optimized.median);
+    this.baselineTime.dataset.minMs = Math.min(...baseline.runs).toFixed(3);
+    this.optimizedTime.dataset.minMs = Math.min(...optimized.runs).toFixed(3);
     this.baselineStats.textContent = rangeStats(baseline);
     this.optimizedStats.textContent = rangeStats(optimized);
-    this.workEl.textContent = `${formatInteger(1 << config.nQubits)} amps × ${config.depth} × ${config.reps}`;
+    this.repeatEl.textContent = `×${formatInteger(config.repeatCount)}`;
+    this.repeatEl.dataset.repeatCount = String(config.repeatCount);
+    this.workEl.textContent = `${formatInteger(1 << config.nQubits)} amps × ${config.depth} layers × ${config.reps} circuits × ${formatInteger(config.repeatCount)} repeats`;
 
     const diff = Math.abs(baseline.checksum - optimized.checksum);
     const tolerance = 1e-9 * Math.max(1, Math.abs(baseline.checksum));

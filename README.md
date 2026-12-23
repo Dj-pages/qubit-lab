@@ -30,6 +30,7 @@ A classical quantum circuit simulator written in C11, compiled to WebAssembly, a
 
 - Baseline engine versus a strict optimized build (no silent fallback).
 - Configurable qubits, layers, circuits per run and number of runs.
+- Each timed run is repeated until both engines take at least 50 ms; the calibrated repeat count is shared by baseline and optimized and displayed on screen.
 - Alternating run order, medians and min/max, normalized bars, speedup, and checksum comparison proving both builds computed the same state up to floating-point rounding.
 
 ![Circuit builder](docs/screenshots/builder.png)
