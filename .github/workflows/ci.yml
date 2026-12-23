@@ -14,9 +14,9 @@ jobs:
     name: Engine, Qiskit and WASM parity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -34,7 +34,7 @@ jobs:
         run: make test
 
       - name: Qiskit random circuits and preset checks
-        run: make reference-all
+        run: make reference-all PYTHON=python
 
       - name: Build WASM and check parity across engines
         run: make test-wasm
@@ -46,9 +46,9 @@ jobs:
     name: Web typecheck, unit tests and Playwright
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
