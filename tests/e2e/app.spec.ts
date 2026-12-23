@@ -41,7 +41,10 @@ test.describe("quantum search", () => {
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
     if (!box) return;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(
+      box.x + (32.5 / 64) * box.width,
+      box.y + (32.5 / 64) * box.height,
+    );
     await expect(page.locator("#search-prob")).not.toHaveText("—", { timeout: 30_000 });
     await expect(page.locator("#search-classical")).toHaveText("2,081");
 
