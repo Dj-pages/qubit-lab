@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 1,
+  "presets": [
+    {
+      "id": "superposition",
+      "name": "Superposition",
+      "summary": "Two Hadamards put both qubits into an equal superposition, giving four equally likely outcomes.",
+      "nQubits": 2,
+      "cols": 8,
+      "ops": [
+        { "type": "1q", "gate": "h", "target": 0, "col": 0 },
+        { "type": "1q", "gate": "h", "target": 1, "col": 0 }
+      ]
+    },
+    {
+      "id": "bell",
+      "name": "Bell pair",
+      "summary": "A Hadamard followed by a CNOT creates the entangled state (|00⟩ + |11⟩)/√2.",
+      "nQubits": 2,
+      "cols": 8,
+      "ops": [
+        { "type": "1q", "gate": "h", "target": 0, "col": 0 },
+        { "type": "controlled", "gate": "x", "control": 0, "target": 1, "col": 1 }
+      ]
+    },
+    {
+      "id": "ghz",
+      "name": "GHZ state",
+      "summary": "A Hadamard and two CNOTs spread one superposition across three qubits: (|000⟩ + |111⟩)/√2.",
+      "nQubits": 3,
+      "cols": 8,
+      "ops": [
+        { "type": "1q", "gate": "h", "target": 0, "col": 0 },
+        { "type": "controlled", "gate": "x", "control": 0, "target": 1, "col": 1 },
+        { "type": "controlled", "gate": "x", "control": 1, "target": 2, "col": 2 }
+      ]
+    },
+    {
+      "id": "interference",
+      "name": "Interference",
+      "summary": "H–T–H turns a small phase shift on one qubit into visibly different measurement probabilities.",
+      "nQubits": 1,
+      "cols": 8,
+      "ops": [
+        { "type": "1q", "gate": "h", "target": 0, "col": 0 },
+        { "type": "1q", "gate": "t", "target": 0, "col": 1 },
+        { "type": "1q", "gate": "h", "target": 0, "col": 2 }
+      ]
+    }
+  ]
+}

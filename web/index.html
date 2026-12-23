@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A classical quantum circuit simulator in C and WebAssembly: search game, circuit builder and speed race."
+    />
+    <meta name="theme-color" content="#07101e" />
+    <title>Qubit Lab · Classical quantum circuit simulator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307101e'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2349b9ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ffc64c'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header">
+        <a class="brand" href="#search" aria-label="Qubit Lab home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>
+            <strong>Qubit Lab</strong>
+            <small>Classical state-vector simulator</small>
+          </span>
+        </a>
+        <nav class="tabs" aria-label="Main sections">
+          <button type="button" class="tab active" id="tab-search" data-screen="search" aria-controls="screen-search" aria-selected="true">Search</button>
+          <button type="button" class="tab" id="tab-builder" data-screen="builder" aria-controls="screen-builder" aria-selected="false">Circuit builder</button>
+          <button type="button" class="tab" id="tab-race" data-screen="race" aria-controls="screen-race" aria-selected="false">Speed race</button>
+        </nav>
+        <span class="local-pill" title="All computation runs in this browser; no server API is called.">Runs locally</span>
+      </header>
+
+      <main id="app">
+        <section class="screen" id="screen-search" data-screen="search" aria-label="Quantum search"></section>
+        <section class="screen" id="screen-builder" data-screen="builder" aria-label="Circuit builder" hidden></section>
+        <section class="screen" id="screen-race" data-screen="race" aria-label="Speed race" hidden></section>
+      </main>
+
+      <footer class="site-footer">
+        <p>Everything here is a classical simulation compiled to WebAssembly. No quantum hardware is used, and circuit-round counts are not a claim of runtime speedup.</p>
+        <p class="footer-meta">C11 engine · WebAssembly · TypeScript UI</p>
+      </footer>
+    </div>
+    <div id="boot-error" class="boot-error" role="alert" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
