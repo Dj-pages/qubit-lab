@@ -1,5 +1,5 @@
 CC ?= cc
-PYTHON ?= .venv/bin/python
+PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python3)
 EMCC ?= emcc
 
 BUILD_DIR := build

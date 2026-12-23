@@ -34,7 +34,7 @@ jobs:
         run: make test
 
       - name: Qiskit random circuits and preset checks
-        run: make reference-all PYTHON=python
+        run: make reference-all
 
       - name: Build WASM and check parity across engines
         run: make test-wasm
